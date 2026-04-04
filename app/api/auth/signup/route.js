@@ -1,13 +1,13 @@
-import { connectDB } from "../../../../lib/db";
-import User from "../../../../models/User";
-import bcrypt from "bcryptjs";
+import { db } from "../../../../lib/db";
+import { users } from "../../../../models/schema";
+import { eq } from "drizzle-orm";
+import bcrypt from "bcrypt";
 
 export async function POST(req) {
   try {
-    // 1. Read body
     const { name, email, phone, password } = await req.json();
 
-    // 2. Basic validation
+    // Validation
     if (!name || !email || !phone || !password) {
       return new Response(
         JSON.stringify({ message: "All fields are required" }),
@@ -15,37 +15,43 @@ export async function POST(req) {
       );
     }
 
-    // 3. Connect DB
-    await connectDB();
+    // Check existing user
+    const existingUser = await db
+      .select()
+      .from(users)
+      .where(eq(users.email, email));
 
-    // 4. Check if user already exists
-    const existingUser = await User.findOne({ email });
-    if (existingUser) {
+    if (existingUser.length > 0) {
       return new Response(
-        JSON.stringify({ message: "User already exists. Please login." }),
+        JSON.stringify({ message: "User already exists" }),
         { status: 409 }
       );
     }
 
-    // 5. Hash password
+    // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // 6. Create user
-    await User.create({
+    // Insert user
+    await db.insert(users).values({
       name,
       email,
       phone,
       password: hashedPassword,
     });
 
-    // 7. Success
     return new Response(
-      JSON.stringify({ message: "Account created successfully" }),
+      JSON.stringify({ message: "Signup successful ✅" }),
       { status: 201 }
     );
+
   } catch (error) {
+    console.error(error); // IMPORTANT for Vercel logs
+
     return new Response(
-      JSON.stringify({ message: "Signup failed", error: error.message }),
+      JSON.stringify({
+        message: "Signup failed",
+        error: error.message,
+      }),
       { status: 500 }
     );
   }

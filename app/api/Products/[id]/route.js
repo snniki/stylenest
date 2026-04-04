@@ -1,34 +1,43 @@
-import { connectDB } from "../../../../lib/db";
-import Product from "../../../../models/Product";
+import { db } from "../../../../lib/db";
+import { products } from "../../../../models/schema";
+import { eq } from "drizzle-orm";
 
+// UPDATE PRODUCT
 export async function PUT(req, { params }) {
   try {
-    await connectDB();
-
     const body = await req.json();
 
-    const updatedProduct = await Product.findByIdAndUpdate(
-      params.id,
-      body,
-      { new: true }
-    );
+    const updatedProduct = await db
+      .update(products)
+      .set(body)
+      .where(eq(products.id, Number(params.id)))
+      .returning();
 
-    return Response.json(updatedProduct);
+    return Response.json(updatedProduct[0]);
 
   } catch (error) {
-    return Response.json({ error: error.message });
+    return Response.json(
+      { error: error.message },
+      { status: 500 }
+    );
   }
 }
 
+// DELETE PRODUCT
 export async function DELETE(req, { params }) {
   try {
-    await connectDB();
+    await db
+      .delete(products)
+      .where(eq(products.id, Number(params.id)));
 
-    await Product.findByIdAndDelete(params.id);
-
-    return Response.json({ message: "Product deleted successfully" });
+    return Response.json({
+      message: "Product deleted successfully",
+    });
 
   } catch (error) {
-    return Response.json({ error: error.message });
+    return Response.json(
+      { error: error.message },
+      { status: 500 }
+    );
   }
 }
