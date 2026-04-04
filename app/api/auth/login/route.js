@@ -1,6 +1,7 @@
-import { connectDB } from "../../../../lib/db";
-import User from "../../../../models/User";
-import bcrypt from "bcryptjs";
+import { db } from "../../../../lib/db";
+import { users } from "../../../../models/schema";
+import { eq } from "drizzle-orm";
+import bcrypt from "bcrypt";
 
 export async function POST(req) {
   try {
@@ -8,27 +9,26 @@ export async function POST(req) {
 
     if (!email || !password) {
       return new Response(
-        JSON.stringify({ message: "All fields are required" }),
+        JSON.stringify({ message: "All fields required" }),
         { status: 400 }
       );
     }
 
-    await connectDB();
+    const user = await db
+      .select()
+      .from(users)
+      .where(eq(users.email, email));
 
-    // 🔥 FIX: allow login with email OR phone
-    const user = await User.findOne({
-      $or: [{ email }, { phone: email }],
-    });
-
-    if (!user) {
+    if (user.length === 0) {
       return new Response(
         JSON.stringify({ message: "User not found" }),
         { status: 404 }
       );
     }
 
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) {
+    const valid = await bcrypt.compare(password, user[0].password);
+
+    if (!valid) {
       return new Response(
         JSON.stringify({ message: "Invalid credentials" }),
         { status: 401 }
@@ -36,7 +36,7 @@ export async function POST(req) {
     }
 
     return new Response(
-      JSON.stringify({ message: "Login successful" }),
+      JSON.stringify({ message: "Login successful ✅" }),
       { status: 200 }
     );
 

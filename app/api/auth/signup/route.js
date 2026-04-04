@@ -7,15 +7,13 @@ export async function POST(req) {
   try {
     const { name, email, phone, password } = await req.json();
 
-    // Validation
-    if (!name || !email || !phone || !password) {
+    if (!name || !email || !password) {
       return new Response(
         JSON.stringify({ message: "All fields are required" }),
         { status: 400 }
       );
     }
 
-    // Check existing user
     const existingUser = await db
       .select()
       .from(users)
@@ -28,10 +26,8 @@ export async function POST(req) {
       );
     }
 
-    // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // Insert user
     await db.insert(users).values({
       name,
       email,
@@ -45,13 +41,8 @@ export async function POST(req) {
     );
 
   } catch (error) {
-    console.error(error); // IMPORTANT for Vercel logs
-
     return new Response(
-      JSON.stringify({
-        message: "Signup failed",
-        error: error.message,
-      }),
+      JSON.stringify({ message: "Signup failed", error: error.message }),
       { status: 500 }
     );
   }

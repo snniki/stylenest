@@ -1,13 +1,10 @@
-import { connectDB } from "../../../lib/db";
-import Product from "../../../models/Product";
+import { db } from "../../../lib/db";
+import { products } from "../../../models/schema";
 
 export async function GET() {
   try {
-    await connectDB();
-
-    const products = await Product.find();
-
-    return Response.json(products);
+    const allProducts = await db.select().from(products);
+    return Response.json(allProducts);
   } catch (error) {
     return Response.json({ error: error.message });
   }
@@ -15,13 +12,11 @@ export async function GET() {
 
 export async function POST(req) {
   try {
-    await connectDB();
-
     const body = await req.json();
 
-    const product = await Product.create(body);
+    const newProduct = await db.insert(products).values(body).returning();
 
-    return Response.json(product);
+    return Response.json(newProduct[0]);
   } catch (error) {
     return Response.json({ error: error.message });
   }

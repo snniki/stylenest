@@ -1,15 +1,20 @@
-import { pgTable, serial, varchar, text, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer } from "drizzle-orm/pg-core";
 
+// USERS TABLE
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
-
-  name: varchar("name", { length: 255 }).notNull(),
-
-  email: varchar("email", { length: 255 }).notNull().unique(),
-
-  phone: varchar("phone", { length: 20 }).notNull(),
-
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  phone: text("phone"),
   password: text("password").notNull(),
+});
 
-  createdAt: timestamp("created_at").defaultNow(),
+// PRODUCTS TABLE
+export const products = pgTable("products", {
+  id: serial("id").primaryKey(),
+  name: text("name"),
+  price: integer("price"),
+  category: text("category"),
+  image: text("image"),
+  description: text("description"),
 });
